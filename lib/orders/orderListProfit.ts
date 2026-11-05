@@ -24,14 +24,24 @@ function getOrderItemReceivedAmount(item: Pick<OrderItem, 'subtotal' | 'net_amou
  * 列表「净利润」口径（到账净额）：
  * 租赁：Σ(到账净额) − 物流 − 第三方转租成本
  * 羽毛球：total_amount 已是净额
+ * 已取消订单不计入（行内与汇总均为 0）
  * 不含维护、赔偿、客户押金、付供应商可退押金。
  */
 export function getOrderListNetProfit(
   order: Pick<
     Order,
-    'total_amount' | 'total_shipping_cost' | 'third_party_rentals' | 'order_type' | 'order_items'
+    | 'status'
+    | 'total_amount'
+    | 'total_shipping_cost'
+    | 'third_party_rentals'
+    | 'order_type'
+    | 'order_items'
   >
 ): number {
+  if (order.status === 'cancelled') {
+    return 0
+  }
+
   if (order.order_type === 'badminton') {
     return Number(order.total_amount) || 0
   }
@@ -48,9 +58,17 @@ export function getOrderListNetProfit(
 export function getOrderListNetProfitTitle(
   order: Pick<
     Order,
-    'total_amount' | 'total_shipping_cost' | 'third_party_rentals' | 'order_type' | 'order_items'
+    | 'status'
+    | 'total_amount'
+    | 'total_shipping_cost'
+    | 'third_party_rentals'
+    | 'order_type'
+    | 'order_items'
   >
 ): string {
+  if (order.status === 'cancelled') {
+    return '已取消订单不计入净利润'
+  }
   if (order.order_type === 'badminton') {
     return '羽毛球订单净额（收入 − 支出明细）'
   }
