@@ -35,7 +35,7 @@ interface ItemWithOccupancy extends Item {
 interface OrderItemForm {
   item_id: string
   subtotal: number // 总租金（用户输入）
-  fee_rate: number | null // 手续费率（null 表示使用默认 1.6%）
+  fee_rate: number | null // 手续费率（null 表示使用默认 3%）
   deposit: number
   quantity: number
   notes: string
@@ -242,7 +242,7 @@ export function OrderFormV2({ orderId, onSuccess, afterSubmitRedirect = '/orders
     }
   }, [formData.start_date?.getTime(), formData.end_date?.getTime()])
 
-  // 默认手续费率固定 1.6%（仍可在表单中手动改）
+  // 默认手续费率固定 3%（仍可在表单中手动改）
   function getRecommendedFeeRate(): number {
     return DEFAULT_FEE_RATE
   }
@@ -699,7 +699,7 @@ export function OrderFormV2({ orderId, onSuccess, afterSubmitRedirect = '/orders
           // 从总租金计算日租金（作为参考指标）
           const daily_rate = calculateDailyRate(item.subtotal, days)
           
-          // 确定手续费率（如果为 null，使用默认 1.6%）
+          // 确定手续费率（如果为 null，使用默认 3%）
           const feeRate = item.fee_rate !== null ? item.fee_rate : getRecommendedFeeRate()
           
           // 计算实际租金（扣除手续费后）
@@ -1363,7 +1363,18 @@ export function OrderFormV2({ orderId, onSuccess, afterSubmitRedirect = '/orders
                     <span className="shrink-0 text-sm text-muted-foreground">批量费率：</span>
                     <Select
                       onValueChange={(v) => {
-                        const rate = v === 'auto' ? null : v === '0' ? 0 : v === '0.6' ? 0.006 : v === '1.6' ? 0.016 : 0.01
+                        const rate =
+                          v === 'auto'
+                            ? null
+                            : v === '0'
+                              ? 0
+                              : v === '0.6'
+                                ? 0.006
+                                : v === '1.6'
+                                  ? 0.016
+                                  : v === '3'
+                                    ? 0.03
+                                    : 0.01
                         applyBatchFeeRate(rate)
                       }}
                     >
@@ -1371,10 +1382,11 @@ export function OrderFormV2({ orderId, onSuccess, afterSubmitRedirect = '/orders
                         <SelectValue placeholder="选择费率" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="auto">默认 1.6%</SelectItem>
+                        <SelectItem value="auto">默认 3%</SelectItem>
                         <SelectItem value="0">0%</SelectItem>
                         <SelectItem value="0.6">0.6%</SelectItem>
                         <SelectItem value="1.6">1.6%</SelectItem>
+                        <SelectItem value="3">3%</SelectItem>
                         <SelectItem value="custom">自定义 1%</SelectItem>
                       </SelectContent>
                     </Select>
@@ -1648,7 +1660,19 @@ value={item.device_id && item.device_id.trim() !== '' ? item.device_id : '__none
                     <Label>手续费率</Label>
                     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                       <Select
-                        value={item.fee_rate === null ? 'auto' : item.fee_rate === 0 ? '0' : item.fee_rate === 0.006 ? '0.6' : item.fee_rate === 0.016 ? '1.6' : 'custom'}
+                        value={
+                          item.fee_rate === null
+                            ? 'auto'
+                            : item.fee_rate === 0
+                              ? '0'
+                              : item.fee_rate === 0.006
+                                ? '0.6'
+                                : item.fee_rate === 0.016
+                                  ? '1.6'
+                                  : item.fee_rate === 0.03
+                                    ? '3'
+                                    : 'custom'
+                        }
                         onValueChange={(value) => {
                           let feeRate: number | null = null
                           if (value === 'auto') {
@@ -1659,8 +1683,10 @@ value={item.device_id && item.device_id.trim() !== '' ? item.device_id : '__none
                             feeRate = 0.006
                           } else if (value === '1.6') {
                             feeRate = 0.016
+                          } else if (value === '3') {
+                            feeRate = 0.03
                           } else if (value === 'custom') {
-                            feeRate = 0.01  // 1% 作为自定义默认值，与预设 0.6%/1.6% 区分
+                            feeRate = 0.01 // 1% 作为自定义默认值，与预设费率区分
                           }
                           updateOrderItem(index, { fee_rate: feeRate })
                         }}
@@ -1669,18 +1695,21 @@ value={item.device_id && item.device_id.trim() !== '' ? item.device_id : '__none
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="auto">
-                            默认 1.6%
-                          </SelectItem>
+                          <SelectItem value="auto">默认 3%</SelectItem>
                           <SelectItem value="0">0% (无手续费)</SelectItem>
                           <SelectItem value="0.6">0.6% (标准费率)</SelectItem>
-                          <SelectItem value="1.6">1.6% (高级费率)</SelectItem>
+                          <SelectItem value="1.6">1.6%</SelectItem>
+                          <SelectItem value="3">3% (闲鱼租赁)</SelectItem>
                           <SelectItem value="custom">自定义费率</SelectItem>
                         </SelectContent>
                       </Select>
                       
                       {/* 自定义费率输入（选择自定义且费率不是预设值时才显示） */}
-                      {(item.fee_rate !== null && item.fee_rate !== 0 && item.fee_rate !== 0.006 && item.fee_rate !== 0.016) && (
+                      {(item.fee_rate !== null &&
+                        item.fee_rate !== 0 &&
+                        item.fee_rate !== 0.006 &&
+                        item.fee_rate !== 0.016 &&
+                        item.fee_rate !== 0.03) && (
                         <div className="flex items-center gap-2">
                           <Input
                             type="number"
@@ -1709,7 +1738,7 @@ value={item.device_id && item.device_id.trim() !== '' ? item.device_id : '__none
                     </div>
                     {item.fee_rate === null && (
                       <p className="text-xs text-muted-foreground">
-                        未指定时默认使用 1.6% 手续费
+                        未指定时默认使用 3% 手续费
                       </p>
                     )}
                   </div>

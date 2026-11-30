@@ -182,7 +182,7 @@ export interface OrderItem {
   subtotal: number
   deposit: number
   notes: string | null // 订单项备注
-  fee_rate: number | null // 手续费率（0.6% 或 1.6%）
+  fee_rate: number | null // 手续费率（如 0.6% / 1.6% / 3%）
   net_amount: number | null // 实际租金（扣除手续费后）
   device_id?: string | null // 绑定的设备ID（当item_id是游戏账号时使用）
   account_binding_type?: 'primary' | 'non_primary' | null // 账号绑定类型
